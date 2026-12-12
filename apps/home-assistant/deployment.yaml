@@ -22,6 +22,37 @@ spec:
     spec:
       terminationGracePeriodSeconds: 30
       initContainers:
+        - name: wait-for-dns
+          image: ghcr.io/sousa99/home-sweet-home-home-assistant:main-20261212121131-3062b40 # {"$imagepolicy": "flux-system:home-assistant"}
+          imagePullPolicy: IfNotPresent
+          command:
+            - python3
+            - -c
+            - |
+              import socket
+              import sys
+              import time
+
+              targets = (
+                  "kubernetes.default.svc.cluster.local",
+                  "raw.githubusercontent.com",
+              )
+              deadline = time.monotonic() + 120
+              while time.monotonic() < deadline:
+                  healthy = True
+                  for host in targets:
+                      try:
+                          socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+                      except OSError as exc:
+                          print(f"wait-for-dns: {host}: {exc}", flush=True)
+                          healthy = False
+                          break
+                  if healthy:
+                      print("wait-for-dns: DNS ready", flush=True)
+                      sys.exit(0)
+                  time.sleep(3)
+              print("wait-for-dns: DNS still unhealthy after 120s; continuing", flush=True)
+              sys.exit(0)
         - name: seed-config
           image: ghcr.io/sousa99/home-sweet-home-home-assistant:main-20261212121131-3062b40 # {"$imagepolicy": "flux-system:home-assistant"}
           imagePullPolicy: IfNotPresent

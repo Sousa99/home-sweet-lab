@@ -48,6 +48,11 @@ Rules:
 - Editing tracked YAML on the server is temporary; the next pod start overwrites it. Commit instead.
 - Untracked state and backups move through explicit bundles; see
   [07-secrets-and-unsynced-state.md](07-secrets-and-unsynced-state.md).
+- Custom integrations installed from **Settings → Marketplace** are written to `/config/custom_components`
+  on the PVC. They survive pod restarts but are not tracked and are lost if the PVC is rebuilt.
+  Integrations that must be reproducible are vendored in the configuration repository under
+  `config/custom_components/<domain>/` and shipped in the image; the seed overwrites the PVC copy on
+  each pod start.
 
 ## Image build
 
@@ -136,6 +141,11 @@ Size it for the database, media, and retained backups. Increase the request befo
 
 ```yaml
 initContainers:
+  - name: wait-for-dns
+    image: ghcr.io/sousa99/home-sweet-home-home-assistant:main-<timestamp>-<sha>
+    # python3 -c: resolves kubernetes.default.svc.cluster.local and
+    # raw.githubusercontent.com, retrying for up to 120s, then exits 0.
+
   - name: seed-config
     image: ghcr.io/sousa99/home-sweet-home-home-assistant:main-<timestamp>-<sha>
     command: ["sh", "-c", "cp -a /config-seed/. /config/"]
@@ -180,6 +190,11 @@ The restore script:
 8. Exits non-zero on a checksum or extraction failure.
 
 `configure-http` then calls `fix-http-proxy.py` before Home Assistant starts.
+
+`wait-for-dns` runs first. It closes the post-reboot race where Home Assistant starts before CoreDNS
+and upstream DNS are ready, which was observed to break Marketplace installs in that process until it
+was restarted. It retries for up to 120 seconds and then continues, so a DNS outage cannot block the
+workload indefinitely.
 
 ### Home Assistant container
 
@@ -481,6 +496,10 @@ kubectl -n home-assistant exec deploy/home-assistant -- \
 - **Home Assistant upgrade:** the base image is pinned to `2026.12.2` in the configuration
   repository's `Dockerfile` and `compose.yaml`. Change that tag deliberately, read release notes, and
   back up before a major version. Pin a digest if the version must not drift.
+- **Marketplace install fails with "missing the hacs.json file":** the tag usually has one; the Home
+  Assistant process just cannot reach GitHub. This was observed right after a node reboot, when HA
+  started before cluster DNS settled. Restart the pod and retry:
+  `kubectl -n home-assistant rollout restart deploy/home-assistant`.
 - **Failed restore:** the init container must not leave a half-applied archive marked as applied.
   Keep the previous bundle and a backup on the volume.
 
