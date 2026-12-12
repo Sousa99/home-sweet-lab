@@ -1,13 +1,14 @@
 # 06 — Home Assistant
 
-Status: image updated and verified on 2026-11-09. The last cluster verification before this update was
-2026-10-25.
+Status: image updated to `main-20261212121131-3062b40` (Home Assistant 2026.12.2) on 2026-12-12,
+pending cluster verification. The last verified image update was 2026-11-09; the last full cluster
+verification was 2026-10-25.
 
 ## Current state
 
 | Item | Current |
 | ---- | ------- |
-| Image | `ghcr.io/sousa99/home-sweet-home-home-assistant:main-20261109193052-7e131ee` |
+| Image | `ghcr.io/sousa99/home-sweet-home-home-assistant:main-20261212121131-3062b40` (Home Assistant 2026.12.2) |
 | Deployment | 1/1 ready, strategy `Recreate` |
 | PVC | `home-assistant-config`, 10 GiB, `Bound` on `local-path` |
 | Ingress | Tailscale Ingress class, `https://home-assistant.<tailnet>.ts.net/` returns `200`; `http://dietpi/` returns `404` |
@@ -53,7 +54,7 @@ Rules:
 In `home-sweet-home-home-assistant`:
 
 ```dockerfile
-FROM ghcr.io/home-assistant/home-assistant:stable
+FROM ghcr.io/home-assistant/home-assistant:2026.12.2
 COPY config/ /config-seed/
 COPY scripts/restore-state.sh /usr/local/bin/restore-state.sh
 COPY scripts/fix-zha-serial.py /usr/local/bin/fix-zha-serial.py
@@ -477,8 +478,9 @@ kubectl -n home-assistant exec deploy/home-assistant -- \
   the pre-upgrade state bundle or a Home Assistant backup together with the image, or return to the
   new image. The rollback drill on 2026-11-09 confirmed this behavior; the new image was restored
   immediately.
-- **Home Assistant upgrade:** the base image tracks `stable`. Pin a digest or version tag if
-  upgrades need to be deliberate. Read release notes and back up before a major version.
+- **Home Assistant upgrade:** the base image is pinned to `2026.12.2` in the configuration
+  repository's `Dockerfile` and `compose.yaml`. Change that tag deliberately, read release notes, and
+  back up before a major version. Pin a digest if the version must not drift.
 - **Failed restore:** the init container must not leave a half-applied archive marked as applied.
   Keep the previous bundle and a backup on the volume.
 
