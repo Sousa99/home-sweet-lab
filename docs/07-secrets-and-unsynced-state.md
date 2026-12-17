@@ -12,19 +12,21 @@ else lives on the persistent volume and moves through explicit, documented opera
 | Tracked YAML | `configuration.yaml`, automations, scripts, scenes, dashboards | Built into the image from the configuration repository |
 | `blueprints/` | Downloaded or manually added blueprints | PVC only; state bundle |
 | `.storage/` | Integration credentials, entity registry, UI-managed dashboards, ZHA and HTTP config | PVC only; state bundle |
-| `secrets.yaml` | Home Assistant `!secret` values | PVC only; state bundle; never Git |
+| `secrets.yaml` | Home Assistant `!secret` values (`ha_base_url` and `camera_rtsp_url` for camera snapshots and notifications) | PVC only; state bundle; never Git |
 | `zigbee.db` | Zigbee network state | PVC only; state bundle |
 | `home-assistant_v2.db*` | History and recorder database | PVC only; state bundle |
 | `backups/` | Home Assistant backup archives | PVC only; pulled to the Mac |
-| `media/`, `tts/`, `www/community/` | Local media, generated TTS, HACS assets | PVC only; state bundle |
+| `media/`, `tts/`, `www/community/` | Local media (including `media/camera` motion clips), generated TTS, HACS assets | PVC only; state bundle |
 | `home-assistant.log*`, `.cache/`, `deps/` | Logs and regenerable caches | Not backed up |
 | Kubernetes Secrets | Cluster credentials, including `operator-oauth` | Manual `kubectl`; never Git |
 | Dashboard configuration | Household JSON in the manual `dashboard-config` Secret | Manual `kubectl`; never Git; recreate after a rebuild |
 | Dashboard GHCR pull credential | Optional `ghcr-pull` Secret when the dashboard package is private | Manual `kubectl`; never Git |
 | Agent secrets | `agent-auth` caller-token hash map, `agent-llm` API key, optional `agent-home-assistant` long-lived token | Manual `kubectl`; never Git; recreate after a rebuild |
 
-The current Home Assistant configuration has no `secrets.yaml`; verify before assuming one exists.
-`.storage` still contains integration credentials and must be treated as secret.
+`secrets.yaml` contains `ha_base_url` (the Tailscale HTTPS base URL) for the camera motion
+notification image link and `camera_rtsp_url` for fresh TCP snapshots. It was created manually on the
+PVC and is included in state bundles; never commit it. `.storage` still contains integration
+credentials and must be treated as secret.
 
 ## Manual Kubernetes Secrets
 
@@ -185,7 +187,7 @@ The bundle is the supported way to move private state between the Mac and the cl
 - `blueprints/`
 - `backups/`
 - `home-assistant_v2.db`, `home-assistant_v2.db-wal`, `home-assistant_v2.db-shm`
-- `media/`
+- `media/` (including `media/camera` motion recordings)
 - `tts/`
 - `www/community/`
 

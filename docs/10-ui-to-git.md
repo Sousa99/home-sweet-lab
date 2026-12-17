@@ -76,8 +76,10 @@ Options:
 
 ## Dashboards
 
-The three current dashboards are storage-mode. They live in `.storage/lovelace*` and are not pulled
-into Git. They are covered by Home Assistant backups and state bundles.
+The current dashboards are storage-mode. They live in `.storage/lovelace*` and are not pulled
+into Git. They are covered by Home Assistant backups and state bundles. The Security dashboard also
+holds the UI-managed camera live/pan view; its reference config is documented in the Home Assistant
+configuration repository.
 
 YAML-mode dashboards are ordinary YAML files under `config/dashboards/` and are pulled by this
 script. To move a storage dashboard into Git, it must first be migrated to YAML mode; that is a
